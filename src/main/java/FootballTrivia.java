@@ -23,50 +23,78 @@ public class FootballTrivia {
     public static void main(String[] args) {
 
         Scanner scanner = new Scanner(System.in);
+        boolean playAgain = true;
 
-        System.out.println("=================================");
-        System.out.println("       NFL FOOTBALL TRIVIA");
-        System.out.println("=================================");
-        System.out.println("1. NFL Team Information");
-        System.out.println("2. NFL Player Statistics");
+        // Keeps the program running until the user chooses to exit
+        while (playAgain) {
 
-        System.out.print("\nChoose an option: ");
+            System.out.println("\n=================================");
+            System.out.println("       NFL FOOTBALL TRIVIA");
+            System.out.println("=================================");
+            System.out.println("1. NFL Team Information");
+            System.out.println("2. NFL Player Statistics");
 
-        int choice;
+            System.out.print("\nChoose an option: ");
 
-        try {
-            choice = Integer.parseInt(scanner.nextLine().trim());
-        } catch (NumberFormatException e) {
-            System.out.println("Please enter a valid number.");
-            scanner.close();
-            return;
+            int choice;
+
+            try {
+                choice = Integer.parseInt(scanner.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a valid number.");
+                playAgain = askPlayAgain(scanner);
+                continue;
+            }
+
+            String apiURL = buildApiUrl(scanner, choice);
+
+            if (apiURL == null) {
+                System.out.println("Invalid selection or input.");
+                playAgain = askPlayAgain(scanner);
+                continue;
+            }
+
+            try {
+                String response = retrieveApiResponse(apiURL);
+
+                System.out.println("\nNFL Information");
+                System.out.println("---------------------------------");
+
+                parseApiResponse(response, scanner);
+
+            } catch (IOException e) {
+                System.out.println("API Error: " + e.getMessage());
+
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                System.out.println("API request was interrupted.");
+                playAgain = false;
+                continue;
+            }
+
+            // Ask whether the user wants another round
+            playAgain = askPlayAgain(scanner);
         }
 
-        String apiURL = buildApiUrl(scanner, choice);
-
-        if (apiURL == null) {
-            System.out.println("Invalid selection or input.");
-            scanner.close();
-            return;
-        }
-
-        try {
-            String response = retrieveApiResponse(apiURL);
-
-            System.out.println("\nNFL Information");
-            System.out.println("---------------------------------");
-
-            parseApiResponse(response, scanner);
-
-        } catch (IOException e) {
-            System.out.println("API Error: " + e.getMessage());
-
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            System.out.println("API request was interrupted.");
-        }
-
+        System.out.println("\nThanks for playing NFL Football Trivia!");
         scanner.close();
+    }
+
+    // Asks the user whether they want to play another round
+    public static boolean askPlayAgain(Scanner scanner) {
+
+        System.out.print("\nWould you like to play again? (Y/N): ");
+
+        String answer = scanner.nextLine().trim();
+
+        while (!answer.equalsIgnoreCase("Y")
+                && !answer.equalsIgnoreCase("N")) {
+
+            System.out.print("Please enter Y or N: ");
+            answer = scanner.nextLine().trim();
+        }
+
+        return answer.equalsIgnoreCase("Y");
     }
 
     // Builds an API URL based on user input
