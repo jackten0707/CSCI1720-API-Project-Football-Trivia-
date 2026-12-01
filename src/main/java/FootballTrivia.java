@@ -4,6 +4,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.io.IOException;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.PrintWriter;
 import java.util.Scanner;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -133,13 +136,11 @@ public class FootballTrivia {
             return;
         }
 
-        // Player responses contain an array named players
         if (data.path("players").isArray()) {
             displayPlayerInformation(data);
             playPlayerTrivia(data, scanner);
 
         } else {
-            // Otherwise, process the response as team information
             displayTeamInformation(data);
             playTrivia(data, scanner);
         }
@@ -256,7 +257,6 @@ public class FootballTrivia {
             return;
         }
 
-        // Select a random player from the API response
         int randomIndex = ThreadLocalRandom.current().nextInt(players.size());
         JsonNode player = players.get(randomIndex);
 
@@ -268,7 +268,6 @@ public class FootballTrivia {
         System.out.println("=================================");
         System.out.println("Your player is: " + playerName + " (" + team + ")");
 
-        // Only use statistics that actually exist in the player record
         String[] statNames = {
             "games",
             "passing_yards",
@@ -300,7 +299,6 @@ public class FootballTrivia {
 
             JsonNode stat = player.path(statNames[i]);
 
-            // Skip statistics that are not in this player's record
             if (!stat.isNumber() || !stat.canConvertToInt()) {
                 continue;
             }
@@ -335,12 +333,49 @@ public class FootballTrivia {
         System.out.println("Your final score: " + score
                 + " out of " + totalQuestions);
 
+        saveHighScore(score);
+
         if (score == totalQuestions) {
             System.out.println("Perfect score! Great job!");
         } else if (score > 0) {
             System.out.println("Good effort! Keep practicing!");
         } else {
             System.out.println("Better luck next time!");
+        }
+    }
+
+    // Saves the player's highest trivia score
+    public static void saveHighScore(int score) {
+
+        File file = new File("highscore.txt");
+        int highScore = 0;
+
+        try {
+
+            if (file.exists()) {
+                Scanner fileReader = new Scanner(file);
+
+                if (fileReader.hasNextInt()) {
+                    highScore = fileReader.nextInt();
+                }
+
+                fileReader.close();
+            }
+
+            if (score > highScore) {
+                highScore = score;
+
+                PrintWriter writer = new PrintWriter(new FileWriter(file));
+                writer.println(highScore);
+                writer.close();
+
+                System.out.println("New high score!");
+            }
+
+            System.out.println("Your best score: " + highScore);
+
+        } catch (IOException e) {
+            System.out.println("Could not save high score.");
         }
     }
 
